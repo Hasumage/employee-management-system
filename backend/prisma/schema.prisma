@@ -1,0 +1,32 @@
+generator client {
+ provider = "prisma-client"
+ output = "../generated"
+ moduleFormat = "esm"
+ importFileExtension = "js"
+}
+datasource db {
+ provider = "sqlite"
+}
+model User {
+ id Int @id @default(autoincrement())
+ email String @unique
+ passwordHash String
+ createdAt DateTime @default(now())
+ sessions Session[]
+}
+model Employee {
+ id Int @id @default(autoincrement())
+ fullName String
+ position String
+ department String
+ @@index([department])
+}
+model Session {
+ id Int @id @default(autoincrement())
+ userId Int
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ tokenHash String @unique
+ expiresAt DateTime
+ createdAt DateTime @default(now())
+ @@index([expiresAt])
+}

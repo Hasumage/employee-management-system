@@ -1,0 +1,14 @@
+{
+  "name": "@ers/backend",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@prisma/client": "7.10.1",
+    "@prisma/adapter-libsql": "7.10.1",
+    "argon2": "^0.45.2",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0"
+  }
+}

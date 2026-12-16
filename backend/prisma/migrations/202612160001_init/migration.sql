@@ -1,0 +1,17 @@
+CREATE TABLE "User" (
+ "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "email" TEXT NOT NULL,
+ "passwordHash" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE TABLE "Employee" (
+ "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "fullName" TEXT NOT NULL,
+ "position" TEXT NOT NULL, "department" TEXT NOT NULL
+);
+CREATE INDEX "Employee_department_idx" ON "Employee"("department");
+CREATE TABLE "Session" (
+ "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "userId" INTEGER NOT NULL,
+ "tokenHash" TEXT NOT NULL, "expiresAt" DATETIME NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE UNIQUE INDEX "Session_tokenHash_key" ON "Session"("tokenHash");
+CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");

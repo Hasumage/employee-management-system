@@ -1,0 +1,10 @@
+import { existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+if (existsSync('.env')) process.loadEnvFile('.env');
+const dbUrl = process.env.DATABASE_URL || 'file:./backend/prisma/directory.db';
+if (!dbUrl.startsWith('file:')) throw new Error('DATABASE_URL должен указывать на файл SQLite');
+export const databasePath = resolve(dbUrl.slice(5)).replaceAll('\\', '/');
+export const databaseUrl = pathToFileURL(databasePath).href;
+export const port = Number(process.env.PORT || 3000);
+export const appOrigin = new URL(process.env.APP_ORIGIN || 'http://localhost:' + port).origin;

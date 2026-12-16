@@ -1,0 +1,13 @@
+services:
+  portal:
+    build: .
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      PORT: 3000
+      DATABASE_URL: file:/data/directory.db
+      APP_ORIGIN: '${APP_ORIGIN:-http://localhost:3000}'
+    volumes:
+      - directory-data:/data
+volumes:
+  directory-data:
