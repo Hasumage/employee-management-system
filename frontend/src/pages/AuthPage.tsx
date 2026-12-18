@@ -54,7 +54,7 @@ export function AuthPage({
           </h2>
         </section>
         <section className={s.formPanel}>
-          <form noValidate onSubmit={submit} className={s.form+' routeEnter'}>
+          <form noValidate onSubmit={submit} className={s.form + ' routeEnter'}>
             <div className={s.heading}>
               <span className={s.lock}>
                 <Icon name={register ? 'user' : 'lock'} size={21} />

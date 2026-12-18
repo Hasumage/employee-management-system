@@ -1,4 +1,5 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
   employeeLabels,
@@ -7,20 +8,27 @@ import {
   type EmployeeInput,
   type Errors,
 } from '../../../shared/validation';
-import { api, ApiError, messageOf, useResource,useDirectoryResources } from '../api';
+import { api, ApiError, messageOf, useResource, useDirectoryResources } from '../api';
 import {
   Button,
   Card,
   Input,
   LoadState,
   Modal,
-  Select,
   Table,
   Toast,
   Badge,
+  Dropdown,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { ChoiceSelect } from '../components/ChoiceSelect';
 const blank: EmployeeInput = { fullName: '', position: '', department: '' };
+const standardDepartments = [
+  'Проектный отдел',
+  'Инженерный отдел',
+  'ИТ-отдел',
+  'Управление персоналом',
+];
 type EmployeeAction = { kind: 'edit' | 'delete'; employee: Employee };
 type DialogAction = EmployeeAction | { kind: 'create' };
 export function EmployeeTable({
@@ -53,7 +61,7 @@ export function EmployeeTable({
             </td>
             {onAction && (
               <td>
-                <div className="rowActions">
+                <div className="rowActions desktopActions">
                   {(['edit', 'delete'] as const).map((kind) => {
                     const label = kind === 'edit' ? 'Изменить' : 'Удалить';
                     return (
@@ -70,6 +78,22 @@ export function EmployeeTable({
                     );
                   })}
                 </div>
+                <div className="mobileActions">
+                  <Dropdown label={<Icon name="more" size={21} />}>
+                    <button
+                      type="button"
+                      onClick={() => onAction({ kind: 'edit', employee: person })}
+                    >
+                      <Icon name="edit" size={16} /> Изменить
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAction({ kind: 'delete', employee: person })}
+                    >
+                      <Icon name="trash" size={16} /> Удалить
+                    </button>
+                  </Dropdown>
+                </div>
               </td>
             )}
           </tr>
@@ -82,7 +106,7 @@ export function Employees() {
   const [params, setParams] = useSearchParams();
   const search = params.get('search') || '',
     department = params.get('department') || '';
-  const {invalidate}=useDirectoryResources();
+  const { invalidate } = useDirectoryResources();
   const [action, setAction] = useState<DialogAction>({ kind: 'create' }),
     [open, setOpen] = useState(false),
     [form, setForm] = useState(blank),
@@ -90,17 +114,47 @@ export function Employees() {
     [error, setError] = useState(''),
     [saving, setSaving] = useState(false),
     [toast, setToast] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const mobileSearch = useRef<HTMLInputElement>(null);
   const clearToast = useCallback(() => setToast(''), []);
   const list = useResource<Employee[]>(
-      search || department ? '/employees?' + new URLSearchParams({ search, department }) : '/employees',
+      search || department
+        ? '/employees?' + new URLSearchParams({ search, department })
+        : '/employees',
     ),
     depts = useResource<string[]>('/departments');
+  const departmentOptions = [
+    ...new Set([...standardDepartments, ...(depts.data || []), form.department, department]),
+  ]
+    .filter(Boolean)
+    .map((value) => ({ value, label: value }));
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
   }
+  const filterControls = (mobile = false) => (
+    <>
+      {!mobile && (
+        <Input
+          label="Поиск по ФИО"
+          icon="search"
+          placeholder="Введите имя или фамилию"
+          value={search}
+          onChange={(e) => filter('search', e.target.value)}
+        />
+      )}
+      <ChoiceSelect
+        label="Отдел"
+        value={department}
+        options={[{ value: '', label: 'Все отделы' }, ...departmentOptions]}
+        onChange={(value) => filter('department', value)}
+        direction={mobile ? 'up' : 'down'}
+      />
+    </>
+  );
   function show(next: DialogAction) {
     setAction(next);
     setForm(
@@ -164,24 +218,54 @@ export function Employees() {
         </Button>
       </div>
       <Card>
-        <div className="filters">
-          <Input
-            label="Поиск по ФИО"
-            icon="search"
-            placeholder="Введите имя или фамилию"
-            value={search}
-            onChange={(e) => filter('search', e.target.value)}
-          />
-          <Select
-            label="Отдел"
-            value={department}
-            onChange={(e) => filter('department', e.target.value)}
+        <div className="filters desktopFilters">{filterControls()}</div>
+        <div className="mobileFilterBar" data-search-open={searchOpen}>
+          <span className="mobileFilterStatus">
+            {search || department ? 'Фильтры применены' : 'Все сотрудники'}
+          </span>
+          <div className="mobileSearchWrap" data-open={searchOpen}>
+            <button
+              type="button"
+              className="mobileSearchButton"
+              aria-label={searchOpen ? 'Свернуть поиск' : 'Открыть поиск'}
+              aria-expanded={searchOpen}
+              onClick={() => {
+                if (searchOpen) {
+                  setSearchOpen(false);
+                  mobileSearch.current?.blur();
+                } else {
+                  flushSync(() => setSearchOpen(true));
+                  mobileSearch.current?.focus({ preventScroll: true });
+                }
+              }}
+            >
+              <Icon name={searchOpen ? 'close' : 'search'} size={18} />
+            </button>
+            <input
+              ref={mobileSearch}
+              type="search"
+              value={search}
+              placeholder="Поиск по ФИО"
+              aria-label="Поиск по ФИО"
+              tabIndex={searchOpen ? 0 : -1}
+              onChange={(event) => filter('search', event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  setSearchOpen(false);
+                  mobileSearch.current?.blur();
+                }
+              }}
+            />
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              mobileSearch.current?.blur();
+              setFilterOpen(true);
+            }}
           >
-            <option value="">Все отделы</option>
-            {[...new Set([...(depts.data || []), ...(department ? [department] : [])])].map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </Select>
+            <Icon name="filter" size={17} /> Фильтры
+          </Button>
         </div>
         {depts.error && <LoadState error={depts.error} retry={depts.retry} />}
         {list.data ? (
@@ -208,6 +292,24 @@ export function Employees() {
         )}
       </Card>
       <Modal
+        title="Фильтры"
+        open={filterOpen}
+        placement="sheet"
+        onClose={() => setFilterOpen(false)}
+      >
+        <div className="formStack">
+          {filterControls(true)}
+          <div className="actions">
+            {(search || department) && (
+              <Button variant="quiet" onClick={() => setParams({})}>
+                Сбросить
+              </Button>
+            )}
+            <Button onClick={() => setFilterOpen(false)}>Показать сотрудников</Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal
         title={
           action.kind === 'create'
             ? 'Новый сотрудник'
@@ -226,24 +328,30 @@ export function Employees() {
               Сотрудник <strong>{action.employee.fullName}</strong> будет удалён из справочника.
             </p>
           ) : (
-            (Object.keys(blank) as (keyof EmployeeInput)[]).map((key) => (
-              <Input
-                key={key}
-                label={employeeLabels[key]}
-                required
-                maxLength={150}
-                value={form[key]}
-                error={errors[key]}
-                list={key === 'department' ? 'dept-options' : undefined}
-                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-              />
-            ))
+            (Object.keys(blank) as (keyof EmployeeInput)[]).map((key) =>
+              key === 'department' ? (
+                <ChoiceSelect
+                  key={key}
+                  label="Отдел"
+                  value={form.department}
+                  options={departmentOptions}
+                  error={errors.department}
+                  direction="up"
+                  onChange={(value) => setForm({ ...form, department: value })}
+                />
+              ) : (
+                <Input
+                  key={key}
+                  label={employeeLabels[key]}
+                  required
+                  maxLength={150}
+                  value={form[key]}
+                  error={errors[key]}
+                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                />
+              ),
+            )
           )}
-          <datalist id="dept-options">
-            {depts.data?.map((d) => (
-              <option key={d} value={d} />
-            ))}
-          </datalist>
           {error && (
             <p className="alert" role="alert">
               {error}

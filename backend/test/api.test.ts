@@ -80,7 +80,7 @@ test('Регистрация, проверка данных, вход и зав�
   );
 });
 test('Защита API и срок действия сессии', async () => {
-  for (const route of ['/employees', '/departments'])
+  for (const route of ['/employees', '/departments', '/projects'])
     assert.equal((await request(route)).status, 401);
   assert.equal((await request('/employees', {})).status, 401);
   const registered = await request('/auth/register', {
@@ -97,6 +97,71 @@ test('Защита API и срок действия сессии', async () => {
   const { user } = await registered.json();
   await db.session.updateMany({ where: { userId: user.id }, data: { expiresAt: new Date(0) } });
   assert.equal((await request('/employees', undefined, cookie)).status, 401);
+});
+test('Проекты, задачи, связь с сотрудником и защита API', async () => {
+  const cookie = cookieOf(
+    await request('/auth/register', { email: 'projects@example.test', password: 'длинныйпароль' }),
+  );
+  const initial = await (await request('/projects', undefined, cookie)).json();
+  assert.equal(initial.length, 3);
+  const employee = await (
+    await request(
+      '/employees',
+      { fullName: 'Руководитель Проекта', position: 'Инженер', department: 'Проектный отдел' },
+      cookie,
+    )
+  ).json();
+  const data = {
+    name: 'Тестовый объект',
+    site: 'ПС Тестовая',
+    status: 'planning',
+    startDate: '2027-01-10',
+    dueDate: '2027-05-10',
+    leadId: employee.id,
+  };
+  for (const invalid of [
+    { ...data, name: '' },
+    { ...data, dueDate: '2026-01-01' },
+    { ...data, leadId: 999999 },
+  ])
+    assert.equal((await request('/projects', invalid, cookie)).status, 400);
+  const created = await request('/projects', data, cookie);
+  assert.equal(created.status, 201);
+  const project = await created.json();
+  assert.equal(project.lead.fullName, employee.fullName);
+  assert.deepEqual(project.tasks, []);
+  const path = '/projects/' + project.id;
+  assert.equal((await request(path, { ...data, status: 'active' }, '', 'PUT')).status, 401);
+  assert.equal((await request('/projects/abc', data, cookie, 'PUT')).status, 400);
+  assert.equal((await request(path, { ...data, status: 'active' }, cookie, 'PUT')).status, 200);
+  const task = await (
+    await request(path + '/tasks', { title: 'Проверить оборудование' }, cookie)
+  ).json();
+  assert.equal(task.done, false);
+  assert.equal((await request(path + '/tasks', { title: ' ' }, cookie)).status, 400);
+  const taskPath = path + '/tasks/' + task.id;
+  assert.equal((await request(taskPath, { done: true }, cookie, 'PATCH')).status, 200);
+  assert.equal((await request(taskPath, { done: 'true' }, cookie, 'PATCH')).status, 400);
+  assert.equal(
+    (await (await request('/projects', undefined, cookie)).json()).find(
+      (p: { id: number }) => p.id === project.id,
+    ).tasks[0].done,
+    true,
+  );
+  assert.equal(
+    (await request('/employees/' + employee.id, undefined, cookie, 'DELETE')).status,
+    204,
+  );
+  assert.equal(
+    (await (await request('/projects', undefined, cookie)).json()).find(
+      (p: { id: number }) => p.id === project.id,
+    ).lead,
+    null,
+  );
+  assert.equal((await request(taskPath, undefined, cookie, 'DELETE')).status, 204);
+  assert.equal((await request(taskPath, undefined, cookie, 'DELETE')).status, 404);
+  assert.equal((await request(path, undefined, cookie, 'DELETE')).status, 204);
+  assert.equal((await request(path, undefined, cookie, 'DELETE')).status, 404);
 });
 test('Демонстрационные записи, поиск, отделы и добавление', async () => {
   const cookie = cookieOf(
@@ -167,4 +232,77 @@ test('Чтение, изменение и удаление записей, вк�
     assert.equal((await request('/employees/' + row.id, undefined, cookie, 'DELETE')).status, 204);
   run('--import', 'tsx', 'backend/prisma/seed.ts');
   assert.deepEqual(await (await request('/employees', undefined, cookie)).json(), []);
+});
+
+test('Отделы: создание, переименование и удаление с переводом сотрудников', async () => {
+  const cookie = cookieOf(
+    await request('/auth/register', {
+      email: 'departments@example.test',
+      password: 'длинныйпароль',
+    }),
+  );
+  assert.equal((await request('/department-records')).status, 401);
+  assert.equal((await request('/department-records', { name: 'Лаборатория' })).status, 401);
+  assert.equal((await request('/department-records', { name: ' ' }, cookie)).status, 400);
+  const created = await request('/department-records', { name: 'Новая лаборатория' }, cookie);
+  assert.equal(created.status, 201);
+  const department = await created.json();
+  assert.equal(department.employeeCount, 0);
+  assert.equal(
+    (await request('/department-records', { name: 'Новая лаборатория' }, cookie)).status,
+    409,
+  );
+  assert.equal(
+    (await request('/department-records/' + department.id, undefined, cookie)).status,
+    200,
+  );
+  const person = await (
+    await request(
+      '/employees',
+      { fullName: 'Новый инженер', position: 'Инженер', department: 'Новая лаборатория' },
+      cookie,
+    )
+  ).json();
+  assert.equal(
+    (await request('/department-records/' + department.id, undefined, cookie).then((r) => r.json()))
+      .employeeCount,
+    1,
+  );
+  const changed = await request(
+    '/department-records/' + department.id,
+    { name: 'Испытательная лаборатория' },
+    cookie,
+    'PUT',
+  );
+  assert.equal(changed.status, 200);
+  assert.equal(
+    (await (await request('/employees/' + person.id, undefined, cookie)).json()).department,
+    'Испытательная лаборатория',
+  );
+  assert.equal(
+    (await request('/department-records/' + department.id, undefined, cookie, 'DELETE')).status,
+    400,
+  );
+  const replacement = (await (await request('/department-records', undefined, cookie)).json()).find(
+    (item: { name: string }) => item.name === 'Проектный отдел',
+  );
+  assert.equal(
+    (
+      await request(
+        '/department-records/' + department.id,
+        { replacementId: replacement.id },
+        cookie,
+        'DELETE',
+      )
+    ).status,
+    204,
+  );
+  assert.equal(
+    (await (await request('/employees/' + person.id, undefined, cookie)).json()).department,
+    'Проектный отдел',
+  );
+  assert.equal(
+    (await request('/department-records/' + department.id, undefined, cookie)).status,
+    404,
+  );
 });

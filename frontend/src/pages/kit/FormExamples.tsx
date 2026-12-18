@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Card, Checkbox, Input, PasswordInput, Select, Slider, Switch } from '../../components/ui';
+import { Card, Checkbox, Input, PasswordInput, Slider, Switch } from '../../components/ui';
+import { ChoiceSelect } from '../../components/ChoiceSelect';
 import {
   DateRange,
   FilePicker,
@@ -9,13 +10,14 @@ import {
   TextArea,
 } from '../../components/admin/Fields';
 import s from './kit.module.css';
-import {MultiSelect} from '../../components/admin/MultiSelect';
+import { MultiSelect } from '../../components/admin/MultiSelect';
 export function FormExamples() {
   const [note, setNote] = useState(''),
     [copies, setCopies] = useState(1),
     [format, setFormat] = useState('PDF'),
     [sections, setSections] = useState(['Сводка']),
     [departments, setDepartments] = useState(['Проектный']),
+    [department, setDepartment] = useState('Проектный'),
     [scale, setScale] = useState('50'),
     [period, setPeriod] = useState({ start: '', end: '' }),
     [email, setEmail] = useState('example'),
@@ -33,11 +35,21 @@ export function FormExamples() {
       <Card>
         <h3>Выбор значений</h3>
         <div className={s.stack}>
-          <Select label="Отдел">
-            <option>Проектный</option>
-            <option>Инженерный</option>
-          </Select>
-          <MultiSelect label="Отделы для рассылки" options={['Проектный','Инженерный','ИТ-отдел','Управление персоналом']} values={departments} onChange={setDepartments}/>
+          <ChoiceSelect
+            label="Отдел"
+            value={department}
+            options={[
+              { value: 'Проектный', label: 'Проектный' },
+              { value: 'Инженерный', label: 'Инженерный' },
+            ]}
+            onChange={setDepartment}
+          />
+          <MultiSelect
+            label="Отделы для рассылки"
+            options={['Проектный', 'Инженерный', 'ИТ-отдел', 'Управление персоналом']}
+            values={departments}
+            onChange={setDepartments}
+          />
           <RadioGroup
             label="Формат отчёта"
             options={['PDF', 'CSV', 'XLSX']}

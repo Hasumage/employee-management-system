@@ -7,9 +7,9 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type ReactElement,
-  type SelectHTMLAttributes,
 } from 'react';
 import { Icon, type IconName } from './Icon';
+import { PageScrollbar } from './PageScrollbar';
 import s from './ui.module.css';
 export function Button({
   children,
@@ -91,23 +91,6 @@ export function PasswordInput(props: Field) {
         </button>
       }
     />
-  );
-}
-export function Select({
-  label,
-  children,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
-  return (
-    <label className={s.field}>
-      {label}
-      <span className={s.select}>
-        <select aria-label={label} {...props}>
-          {children}
-        </select>
-        <Icon name="chevron" />
-      </span>
-    </label>
   );
 }
 export function Checkbox({
@@ -207,14 +190,17 @@ export function Modal({
   onClose,
   open,
   placement = 'center',
+  className = '',
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   open: boolean;
-  placement?: 'center' | 'side';
+  placement?: 'center' | 'side' | 'sheet' | 'left';
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
     const el = ref.current;
@@ -223,13 +209,13 @@ export function Modal({
       if (!el.open) el.showModal();
       return;
     }
-    const timer = setTimeout(() => el.close(), 160);
+    const timer = setTimeout(() => el.close(), placement === 'left' ? 360 : 160);
     return () => clearTimeout(timer);
-  }, [open]);
+  }, [open, placement]);
   return (
     <dialog
       ref={ref}
-      className={s.modal}
+      className={s.modal + ' ' + className}
       data-placement={placement}
       data-closing={!open}
       aria-labelledby={id}
@@ -256,7 +242,16 @@ export function Modal({
           <Icon name="close" />
         </button>
       </header>
-      {children}
+      {placement === 'center' ? (
+        <>
+          <div className={s.modalBody} ref={bodyRef}>
+            {children}
+          </div>
+          <PageScrollbar containerRef={bodyRef} active={open} />
+        </>
+      ) : (
+        children
+      )}
     </dialog>
   );
 }

@@ -4,7 +4,7 @@ import { useResource } from '../api';
 import { Card, LoadState, Tooltip } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
 import { EmployeeTable } from './Employees';
-import {Skeleton} from '../components/admin/Feedback';
+import { Skeleton } from '../components/admin/Feedback';
 function distribution(data: Employee[], key: 'department' | 'position') {
   const counts = new Map<string, number>();
   for (const person of data) {
@@ -15,9 +15,43 @@ function distribution(data: Employee[], key: 'department' | 'position') {
 }
 export function Dashboard() {
   const { data, error, retry } = useResource<Employee[]>('/employees');
-  if (!data) return <section className="page"><div className="overviewTitle"><h1>Обзор команды</h1></div>
-    {error?<LoadState error={error} retry={retry}/>:<div className="overviewGrid dashboardPending"><Link to="/employees" className="directoryCover"><span className="coverLink"><Icon name="up" size={18}/></span><h2>Справочник<br/>сотрудников</h2></Link><Card className="chart"><h2>По отделам</h2><Skeleton label="Загрузка отделов"/></Card><Card className="chart"><h2>По должностям</h2><Skeleton label="Загрузка должностей"/></Card></div>}
-  </section>;
+  if (!data)
+    return (
+      <section className="page">
+        <div className="overviewTitle">
+          <h1>Обзор команды</h1>
+        </div>
+        {error ? (
+          <LoadState error={error} retry={retry} />
+        ) : (
+          <div className="overviewGrid dashboardPending">
+            <Link to="/employees" className="directoryCover">
+              <span className="coverLink">
+                <Icon name="up" size={18} />
+              </span>
+              <h2>
+                Справочник
+                <br />
+                сотрудников
+              </h2>
+            </Link>
+            <Card className="chart">
+              <div className="chartHeading">
+                <h2>По отделам</h2>
+                <Link to="/departments" className="textLink">
+                  Управлять <Icon name="arrow" size={15} />
+                </Link>
+              </div>
+              <Skeleton label="Загрузка отделов" />
+            </Card>
+            <Card className="chart">
+              <h2>По должностям</h2>
+              <Skeleton label="Загрузка должностей" />
+            </Card>
+          </div>
+        )}
+      </section>
+    );
   const departments = distribution(data, 'department'),
     positions = distribution(data, 'position');
   const metrics: [string, number, IconName][] = [
@@ -61,7 +95,12 @@ export function Dashboard() {
           </h2>
         </Link>
         <Card className="chart">
-          <h2>По отделам</h2>
+          <div className="chartHeading">
+            <h2>По отделам</h2>
+            <Link to="/departments" className="textLink">
+              Управлять <Icon name="arrow" size={15} />
+            </Link>
+          </div>
           {departments.length === 0 ? (
             <p>Нет сотрудников</p>
           ) : (
@@ -110,7 +149,7 @@ export function Dashboard() {
           )}
         </Card>
       </div>
-      <Card>
+      <Card className="mobileSummaryTable">
         <div className="tableTitle">
           <h2>Сотрудники</h2>
           <Link className="textLink" to="/employees">

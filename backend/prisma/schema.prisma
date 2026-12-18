@@ -1,32 +1,72 @@
 generator client {
- provider = "prisma-client"
- output = "../generated"
- moduleFormat = "esm"
- importFileExtension = "js"
+  provider            = "prisma-client"
+  output              = "../generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
+
 datasource db {
- provider = "sqlite"
+  provider = "sqlite"
 }
+
 model User {
- id Int @id @default(autoincrement())
- email String @unique
- passwordHash String
- createdAt DateTime @default(now())
- sessions Session[]
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
 }
+
 model Employee {
- id Int @id @default(autoincrement())
- fullName String
- position String
- department String
- @@index([department])
+  id         Int       @id @default(autoincrement())
+  fullName   String
+  position   String
+  department String
+  projects   Project[]
+
+  @@index([department])
 }
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Project {
+  id        Int           @id @default(autoincrement())
+  name      String
+  site      String
+  status    String        @default("planning")
+  startDate String
+  dueDate   String
+  leadId    Int?
+  lead      Employee?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  tasks     ProjectTask[]
+  createdAt DateTime      @default(now())
+
+  @@index([status])
+  @@index([dueDate])
+}
+
+model ProjectTask {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
+
 model Session {
- id Int @id @default(autoincrement())
- userId Int
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- tokenHash String @unique
- expiresAt DateTime
- createdAt DateTime @default(now())
- @@index([expiresAt])
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }

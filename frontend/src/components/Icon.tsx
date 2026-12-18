@@ -19,6 +19,8 @@ const paths = {
   user: 'M5 21v-2a7 7 0 0 1 14 0v2m-3-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   dept: 'M4 21V4h11v17m0-14h5v14M7 8h4m-4 4h4m-4 4h4',
   brief: 'M3 7h18v13H3zm5 0V4h8v3M3 12c6 3 12 3 18 0',
+  filter: 'M4 7h16M7 12h10m-7 5h4M8 5v4m8 1v4m-4 1v4',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   up: 'M5 19 19 5M6 5h13v13',
 } as const;
 export type IconName = keyof typeof paths;

@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Button, Card, Dropdown, Modal, Select, Switch, Tooltip } from '../../components/ui';
+import { Button, Card, Dropdown, Modal, Switch, Tooltip } from '../../components/ui';
+import { ChoiceSelect } from '../../components/ChoiceSelect';
 import { Icon } from '../../components/Icon';
-import {MultiSelect} from '../../components/admin/MultiSelect';
+import { MultiSelect } from '../../components/admin/MultiSelect';
 import s from './kit.module.css';
 export function ActionExamples({ notify }: { notify: (message: string) => void }) {
   const [dialog, setDialog] = useState<'confirm' | 'drawer' | null>(null),
     [format, setFormat] = useState('PDF'),
-    [columns,setColumns]=useState(['Название','Статус']),
+    [columns, setColumns] = useState(['Название', 'Статус']),
     [applied, setApplied] = useState({ density: 'Обычная', summary: true }),
     [draft, setDraft] = useState(applied),
     [saved, setSaved] = useState('PDF');
@@ -62,7 +63,12 @@ export function ActionExamples({ notify }: { notify: (message: string) => void }
       </Card>
       <Card>
         <h3>Меню с множественным выбором</h3>
-        <MultiSelect label="Столбцы отчёта" options={['Название','Статус','Отдел','Исполнитель']} values={columns} onChange={setColumns}/>
+        <MultiSelect
+          label="Столбцы отчёта"
+          options={['Название', 'Статус', 'Отдел', 'Исполнитель']}
+          values={columns}
+          onChange={setColumns}
+        />
       </Card>
       <Card>
         <h3>Контекстная подсказка</h3>
@@ -107,7 +113,7 @@ export function ActionExamples({ notify }: { notify: (message: string) => void }
             onClick={() => {
               setFormat('PDF');
               setSaved('PDF');
-              setColumns(['Название','Статус']);
+              setColumns(['Название', 'Статус']);
               setApplied({ density: 'Обычная', summary: true });
               setDialog(null);
               notify('Настройки сброшены');
@@ -124,14 +130,15 @@ export function ActionExamples({ notify }: { notify: (message: string) => void }
         title="Представление"
       >
         <div className={s.stack}>
-          <Select
+          <ChoiceSelect
             label="Плотность"
             value={draft.density}
-            onChange={(e) => setDraft({ ...draft, density: e.target.value })}
-          >
-            <option>Обычная</option>
-            <option>Компактная</option>
-          </Select>
+            options={[
+              { value: 'Обычная', label: 'Обычная' },
+              { value: 'Компактная', label: 'Компактная' },
+            ]}
+            onChange={(value) => setDraft({ ...draft, density: value })}
+          />
           <Switch
             label="Показывать сводку"
             checked={draft.summary}

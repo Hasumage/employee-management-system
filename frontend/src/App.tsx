@@ -7,6 +7,8 @@ import { AuthPage } from './pages/AuthPage';
 import { Employees } from './pages/Employees';
 import { Dashboard } from './pages/Dashboard';
 import { Kit } from './pages/Kit';
+import { Projects } from './pages/Projects';
+import { Departments } from './pages/Departments';
 import type { User } from '../../shared/validation';
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined),
@@ -34,6 +36,8 @@ export function App() {
       '/login': 'Вход',
       '/register': 'Регистрация',
       '/employees': 'Сотрудники',
+      '/departments': 'Отделы',
+      '/projects': 'Проекты',
       '/dashboard': 'Обзор',
       '/ui-kit': 'UI Kit',
     };
@@ -52,7 +56,9 @@ export function App() {
   const inside = location.state?.from;
   const destination =
     typeof inside === 'string' &&
-    ['/dashboard', '/employees', '/ui-kit'].includes(inside.split('?')[0])
+    ['/dashboard', '/employees', '/departments', '/projects', '/ui-kit'].includes(
+      inside.split('?')[0],
+    )
       ? inside
       : '/dashboard';
   const authPage = (register: boolean) =>
@@ -78,6 +84,8 @@ export function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="employees" element={<Employees />} />
+        <Route path="departments" element={<Departments />} />
+        <Route path="projects" element={<Projects />} />
         <Route path="ui-kit" element={<Kit />} />
         <Route
           path="*"

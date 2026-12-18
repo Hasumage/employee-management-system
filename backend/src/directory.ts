@@ -3,6 +3,8 @@ import { Prisma } from '../generated/client.js';
 import { validateEmployee } from '../../shared/validation.js';
 import { db } from './db.js';
 import { currentUser } from './sessions.js';
+import { projects } from './projects.js';
+import { departments } from './departments.js';
 export const directory = Router();
 directory.use(async (req, res, next) => {
   if (!(await currentUser(req))) {
@@ -12,8 +14,11 @@ directory.use(async (req, res, next) => {
   next();
 });
 directory.get('/departments', async (_req, res) => {
-  const groups = await db.employee.groupBy({ by: ['department'] });
-  res.json(groups.map((g) => g.department).sort((a, b) => a.localeCompare(b, 'ru')));
+  const records = await db.department.findMany({
+    orderBy: { name: 'asc' },
+    select: { name: true },
+  });
+  res.json(records.map((record) => record.name));
 });
 directory.get('/employees', async (req, res) => {
   const { search = '', department = '' } = req.query;
@@ -36,7 +41,15 @@ directory.post('/employees', async (req, res) => {
     res.status(400).json({ message: 'Проверьте поля формы', errors });
     return;
   }
-  res.status(201).json(await db.employee.create({ data: value }));
+  const person = await db.$transaction(async (tx) => {
+    await tx.department.upsert({
+      where: { name: value.department },
+      create: { name: value.department },
+      update: {},
+    });
+    return tx.employee.create({ data: value });
+  });
+  res.status(201).json(person);
 });
 
 directory.param('id', (req, res, next, raw: string) => {
@@ -58,12 +71,23 @@ directory.put('/employees/:id', async (req, res) => {
     res.status(400).json({ message: 'Проверьте поля формы', errors });
     return;
   }
-  res.json(await db.employee.update({ where: { id: res.locals.employeeId }, data: value }));
+  const person = await db.$transaction(async (tx) => {
+    const updated = await tx.employee.update({ where: { id: res.locals.employeeId }, data: value });
+    await tx.department.upsert({
+      where: { name: value.department },
+      create: { name: value.department },
+      update: {},
+    });
+    return updated;
+  });
+  res.json(person);
 });
 directory.delete('/employees/:id', async (_req, res) => {
   await db.employee.delete({ where: { id: res.locals.employeeId } });
   res.status(204).end();
 });
+directory.use(projects);
+directory.use(departments);
 const handleMissing: import('express').ErrorRequestHandler = (error, _req, res, next) => {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
     res.status(404).json({ message: 'Запись больше не существует' });

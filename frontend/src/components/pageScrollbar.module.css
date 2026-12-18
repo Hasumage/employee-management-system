@@ -1,0 +1,69 @@
+.track {
+  position: fixed;
+  z-index: 19;
+  top: 8px;
+  bottom: 8px;
+  right: 3px;
+  width: 13px;
+  border-radius: 20px;
+  background: #d7dad31c;
+  cursor: pointer;
+  touch-action: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.track[data-visible='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.thumb {
+  display: block;
+  width: 6px;
+  margin: 0 auto;
+  border-radius: 20px;
+  background: #6d726dc0;
+  transition:
+    background 180ms ease,
+    width 180ms ease;
+  will-change: transform;
+}
+.track:hover .thumb,
+.track:focus-visible .thumb {
+  width: 8px;
+  background: #313531dd;
+}
+.modalTrack.modalTrack {
+  position: absolute;
+  z-index: 2;
+  top: 76px;
+  right: 7px;
+  bottom: 12px;
+  width: 10px;
+  background: transparent;
+}
+.modalTrack .thumb,
+.modalTrack:hover .thumb,
+.modalTrack:focus-visible .thumb {
+  width: 5px;
+}
+@media (max-width: 590px) {
+  .track {
+    top: 6px;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    right: 1px;
+    width: 9px;
+    background: transparent;
+  }
+  .thumb,
+  .track:hover .thumb,
+  .track:focus-visible .thumb {
+    width: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .thumb {
+    transition: none;
+  }
+}

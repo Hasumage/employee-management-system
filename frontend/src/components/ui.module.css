@@ -20,6 +20,7 @@
 .primary {
   background: var(--ink);
   color: white;
+  box-shadow: 0 4px 10px #24252226;
 }
 .primary:hover {
   background: #41433e;
@@ -32,8 +33,12 @@
   background: #942a25;
 }
 .secondary {
-  background: white;
-  border-color: var(--line);
+  background: var(--surface);
+  border-color: #ffffffc9;
+  box-shadow: var(--soft-raised-compact);
+}
+.secondary:active:not(:disabled) {
+  box-shadow: 0 2px 6px #24252212;
 }
 .secondary:hover,
 .quiet:hover {
@@ -54,27 +59,26 @@
   font-size: 14px;
   font-weight: 550;
 }
-.fieldBox,
-.select {
+.fieldBox {
   position: relative;
   display: flex;
   align-items: center;
 }
-.fieldBox input,
-.select select {
+.fieldBox input {
   width: 100%;
   height: 46px;
   color: var(--ink);
-  background: white;
-  border: 1px solid #d5d6d1;
-  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid #d5d9d1;
+  border-radius: 16px;
   font: inherit;
   font-weight: 400;
   padding: 0 13px;
-  transition: border-color var(--fast);
+  transition:
+    border-color var(--fast),
+    box-shadow var(--fast);
 }
-.fieldBox i,
-.select svg {
+.fieldBox i {
   position: absolute;
   display: flex;
   color: #70726c;
@@ -89,9 +93,9 @@
 .fieldBox input.withEnd {
   padding-right: 44px;
 }
-.fieldBox input:focus,
-.select select:focus {
+.fieldBox input:focus {
   border-color: var(--ink);
+  box-shadow: 0 0 0 3px #24252214;
 }
 .fieldBox input[aria-invalid='true'] {
   border-color: #ac3e2d;
@@ -114,13 +118,6 @@
   color: #973a2b;
   font-size: 13px;
   font-weight: 450;
-}
-.select select {
-  appearance: none;
-  padding-right: 36px;
-}
-.select svg {
-  right: 12px;
 }
 .toggle {
   display: flex;
@@ -172,10 +169,10 @@ input[type='range'] {
   font-size: 13px;
 }
 .card {
-  border: 1px solid #ffffffbe;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 2px 6px #282a2704;
+  border: 1px solid #ffffffd9;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--soft-raised);
   min-width: 0;
 }
 .tableWrap {
@@ -289,11 +286,28 @@ tbody tr:hover {
 .modal {
   width: min(440px, calc(100% - 32px));
   max-height: 88dvh;
-  border: 1px solid var(--line);
+  border: 1px solid #ffffffd9;
   border-radius: 22px;
   padding: 28px;
-  box-shadow: var(--shadow);
+  background: var(--surface);
+  box-shadow: 0 22px 58px #1819162e;
   color: var(--ink);
+}
+.modal[open][data-placement='center'] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal[open][data-placement='center'] header {
+  flex: 0 0 auto;
+}
+.modalBody {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.modalBody::-webkit-scrollbar {
+  display: none;
 }
 .modal[open],
 .dropdown[open] > div {
@@ -314,6 +328,45 @@ tbody tr:hover {
   max-width: 100%;
   margin: 0;
   border-radius: 22px 0 0 22px;
+}
+.modal[data-placement='left'] {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(304px, calc(100vw - 18px));
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 27px 17px calc(27px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0 24px 24px 0;
+  background: #e5e8e3f5;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: 18px 0 60px #1718151f;
+}
+.modal[data-placement='left'][open] {
+  animation: leftIn 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.modal[data-placement='left'][data-closing='true'][open] {
+  animation: leftOut 360ms cubic-bezier(0.65, 0, 0.8, 0.5) forwards;
+}
+.modal[data-placement='sheet'] {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(86dvh, 760px);
+  margin: 0;
+  border-radius: 28px 28px 0 0;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  overflow: auto;
+}
+.modal[data-placement='sheet'][open] {
+  animation: sheetIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.modal[data-placement='sheet'][data-closing='true'][open] {
+  animation: sheetOut 160ms ease-in forwards;
 }
 .modal header {
   display: flex;
@@ -371,7 +424,7 @@ tbody tr:hover {
   position: relative;
   display: grid;
   background: var(--wash);
-  border-radius: 5px;
+  border-radius: 14px;
   max-width: 100%;
   padding: 0;
 }
@@ -379,7 +432,7 @@ tbody tr:hover {
   position: absolute;
   height: 100%;
   background: var(--ink);
-  border-radius: 5px;
+  border-radius: 13px;
   transition: transform 0.2s;
 }
 .tabs button {
@@ -403,5 +456,26 @@ tbody tr:hover {
   to {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(28px);
+  }
+}
+@keyframes sheetOut {
+  to {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes leftIn {
+  from {
+    transform: translateX(-105%);
+  }
+}
+@keyframes leftOut {
+  to {
+    transform: translateX(-105%);
   }
 }

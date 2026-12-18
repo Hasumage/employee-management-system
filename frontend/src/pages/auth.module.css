@@ -56,9 +56,10 @@
 .formPanel {
   display: grid;
   align-items: center;
-  background: white;
+  background: var(--surface);
   border: 1px solid #ffffffaa;
   border-radius: 24px;
+  box-shadow: var(--soft-raised);
   padding: 48px clamp(28px, 5vw, 86px);
 }
 .form {
